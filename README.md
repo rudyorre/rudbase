@@ -14,7 +14,7 @@ Minimalist terminal-style site directory and client-side reachability index for 
   - `whoami` — Operator & hosting info
   - `help` — Show available commands
   - `clear` (`Ctrl+L`) — Clear scrollback history
-- **Keyboard shortcuts** (when prompt is unfocused): `R` re-pings, `T` toggles theme, `/` focuses the prompt.
+- **Keyboard shortcuts** (when prompt is unfocused): `R` re-pings, `/` focuses the prompt.
 - **Responsive mobile layout**: Omits secondary metadata (`provider`, `src`) and the free-text prompt on narrow screens, keeping clickable URLs, latencies, scrollback, and one-tap quick command chips.
 
 ## Adding or Editing an Endpoint
