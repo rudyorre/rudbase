@@ -26,9 +26,6 @@
           </svg>
           <span>Ping</span>
         </button>
-        <button type="button" class="pill-btn is-muted" id="themeBtn" title="Toggle light/dark theme [T]" aria-label="Toggle color theme">
-          <span>Theme</span>
-        </button>
       </div>
     </header>
 
@@ -112,7 +109,6 @@
       const elHistory = document.getElementById('termHistory');
       const elHeaderStatus = document.getElementById('termHeaderStatus');
       const elRepingBtn = document.getElementById('repingBtn');
-      const elThemeBtn = document.getElementById('themeBtn');
       const elPromptForm = document.getElementById('promptForm');
       const elPromptInput = document.getElementById('promptInput');
       const elChips = Array.from(document.querySelectorAll('.chip'));
@@ -540,14 +536,6 @@
         appendBlock(trimmed, `<div class="cmd-notice is-error">zsh: command not found: ${escapeHtml(parts[0])} — type "help" for available commands</div>`);
       }
 
-      function toggleTheme() {
-        const root = document.documentElement;
-        const isDark = root.classList.contains('theme-dark') ||
-          (!root.classList.contains('theme-light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        root.classList.remove('theme-dark', 'theme-light');
-        root.classList.add(isDark ? 'theme-light' : 'theme-dark');
-      }
-
       elPromptForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const val = elPromptInput.value;
@@ -591,7 +579,6 @@
       });
 
       elRepingBtn.addEventListener('click', () => runPing('rudbase ping --all'));
-      elThemeBtn.addEventListener('click', toggleTheme);
 
       for (const chip of elChips) {
         chip.addEventListener('click', () => executeCommand(chip.dataset.cmd));
@@ -620,9 +607,6 @@
         if (k === 'r') {
           e.preventDefault();
           runPing('rudbase ping --all');
-        } else if (k === 't') {
-          e.preventDefault();
-          toggleTheme();
         } else if (k === '/' && window.innerWidth > 520) {
           e.preventDefault();
           elPromptInput.focus();
