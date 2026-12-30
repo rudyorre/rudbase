@@ -3,478 +3,636 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>rudbase.com — Switchboard</title>
-  <meta name="description" content="Routing index and live browser reachability switchboard for *.rudbase.com and rudyorre.com projects by Rudy Orre." />
+  <title>rudbase.com</title>
+  <meta name="description" content="Tools, deployments, and live browser reachability index for *.rudbase.com and rudyorre.com projects by Rudy Orre." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./index.css" />
 </head>
 <body>
-  <main class="shell">
-    <!-- Patchbay Header -->
-    <header class="patch-header">
-      <div class="header-top">
-        <div>
-          <div class="brand-title">
-            <h1>rudbase.com</h1>
-            <span class="brand-tag">// switchboard</span>
-          </div>
-          <p class="brand-subtitle">
-            Index of tools, deployments, and experiments across <code>*.rudbase.com</code> &amp; <code>rudyorre.com</code>.
-          </p>
-        </div>
-
-        <a id="uplink-operator"
-           href="https://rudyorre.com"
-           target="_blank"
-           rel="noopener noreferrer"
-           class="operator-pill">
-          <span id="op-led" class="led led-probing" title="Probing rudyorre.com..."></span>
-          <span class="op-label">OP:</span>
-          <span class="op-domain">rudyorre.com</span>
-          <span id="op-ms" class="op-ms">...</span>
-          <span class="op-key">[0] &#8599;</span>
-        </a>
+  <div class="shell">
+    <!-- Minimal Web Header -->
+    <header class="site-header">
+      <div class="brand">
+        <h1 class="brand-title">rudbase.com</h1>
+        <p class="brand-sub">Tools, deployments, and experiments by Rudy Orre</p>
       </div>
-
-      <!-- Telemetry Bar -->
-      <div class="telemetry-bar">
-        <div class="telemetry-counts">
-          <span class="stat-item">
-            <span class="led led-small led-online"></span>
-            <span id="count-online">0 online</span>
-          </span>
-          <span>&middot;</span>
-          <span class="stat-item">
-            <span class="led led-small led-warming"></span>
-            <span id="count-warming">0 slow</span>
-          </span>
-          <span>&middot;</span>
-          <span class="stat-item">
-            <span class="led led-small led-standby"></span>
-            <span id="count-standby">0 standby</span>
-          </span>
-        </div>
-
-        <div class="telemetry-controls">
-          <div role="tablist" aria-label="Grouping mode" class="segmented-group">
-            <button id="view-unified" type="button" role="tab" aria-selected="true" data-group="unified" class="seg-btn">
-              Unified
-            </button>
-            <button id="view-trunks" type="button" role="tab" aria-selected="false" data-group="trunks" class="seg-btn">
-              By Trunk
-            </button>
-          </div>
-
-          <button id="btn-reping" type="button" class="ctrl-btn" title="Re-run browser reachability probes [R]">
-            <span id="ping-dot" class="led led-small led-online"></span>
-            <span id="ping-label">Ping [R]</span>
-          </button>
-
-          <button id="btn-theme" type="button" class="ctrl-btn" title="Toggle color theme [T]" aria-label="Toggle color theme">
-            <span id="theme-label">Theme</span>
-          </button>
-        </div>
+      <div class="header-actions">
+        <button type="button" class="pill-btn is-muted" id="repingBtn" title="Re-probe all endpoints [R]">
+          <svg class="reping-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.62" />
+            <path d="M13.5 2.75v2.75h-2.75" />
+          </svg>
+          <span>Ping</span>
+        </button>
+        <button type="button" class="pill-btn is-muted" id="themeBtn" title="Toggle light/dark theme [T]" aria-label="Toggle color theme">
+          <span>Theme</span>
+        </button>
       </div>
     </header>
 
-    <!-- Switchboard Rack -->
-    <section id="switchboard-rack" class="rack-section" aria-label="Subdomain switchboard slots"></section>
+    <!-- Ghostty-Inspired Scrollable Terminal -->
+    <main class="terminal" id="terminalWindow" aria-label="rudbase status terminal">
+      <div class="term-titlebar">
+        <div class="window-dots" aria-hidden="true">
+          <span class="wdot wdot-close"></span>
+          <span class="wdot wdot-min"></span>
+          <span class="wdot wdot-max"></span>
+        </div>
+        <div class="term-title">rudbase — status</div>
+        <div class="term-status" id="termHeaderStatus">loading…</div>
+      </div>
 
-    <!-- Minimal Footer -->
-    <footer class="patch-footer">
-      <div>
-        <span>client probe: <code>fetch(no-cors)</code></span>
-        <span>&middot;</span>
-        <span id="probe-timestamp">checking...</span>
+      <div class="term-scroll" id="termScroll" tabindex="0" aria-label="Terminal scrollback output">
+        <div class="term-history" id="termHistory"></div>
       </div>
-      <div class="footer-links">
-        <span id="jump-hint">[0] jump</span>
-        <a id="footer-github" href="https://github.com/rudyorre/rudbase" target="_blank" rel="noopener noreferrer">
-          github/rudyorre &#8599;
-        </a>
+
+      <!-- Pinned Interactive Prompt & Quick Commands -->
+      <div class="term-prompt-area">
+        <form class="prompt-form" id="promptForm" autocomplete="off">
+          <label class="prompt-prefix" for="promptInput">
+            <span class="p-user">rudy@rudbase</span>
+            <span class="p-path">~</span>
+            <span class="p-sym">%</span>
+          </label>
+          <input
+            id="promptInput"
+            class="prompt-input"
+            type="text"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="try: ping, ls --live, open protopeek, help, clear"
+            aria-label="Terminal command input"
+          />
+        </form>
+
+        <div class="quick-chips" role="toolbar" aria-label="Quick terminal commands">
+          <span class="chips-label">quick:</span>
+          <button type="button" class="chip is-active" data-cmd="ping">ping</button>
+          <button type="button" class="chip" data-cmd="ls --rudbase">ls --rudbase</button>
+          <button type="button" class="chip chip-desktop-only" data-cmd="ls --all">ls --all</button>
+          <button type="button" class="chip chip-desktop-only" data-cmd="help">help</button>
+          <button type="button" class="chip" data-cmd="clear">clear</button>
+        </div>
       </div>
+    </main>
+
+    <!-- Minimal Web Footer -->
+    <footer class="site-footer">
+      <span>client probe: fetch(no-cors) <span class="footer-hint">· Ctrl+L clear · / focus</span></span>
+      <a
+        class="footer-link"
+        href="https://github.com/rudyorre/rudbase"
+        target="_blank"
+        rel="noopener noreferrer"
+      >github.com/rudyorre/rudbase ↗</a>
     </footer>
-  </main>
+  </div>
 
   <script>
     /**
-     * Manifest-driven site directory for rudbase.com.
+     * Manifest-driven terminal directory for rudbase.com.
      * Loads ./sites.json at startup and probes reachability directly from the
      * visitor's browser via `fetch(url, { mode: 'no-cors' })`.
      */
-    const OPERATOR_SITE = {
-      url: 'https://rudyorre.com',
-      status: 'probing',
-      ms: null
-    };
+    (() => {
+      const SLOW_THRESHOLD_MS = 700;
+      const MAX_SCROLLBACK_BLOCKS = 40;
 
-    let groupMode = 'unified';
-    let isProbingAll = false;
-    let manifestError = null;
-    let runtimeState = [];
+      let sites = [];
+      let manifestError = null;
+      let probing = false;
+      let activeChip = 'ping';
+      let lastProbeTime = formatClock(new Date());
+      let cmdHistory = ['rudbase ping --all'];
+      let historyIndex = 1;
 
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[ch]));
-    }
+      const elScroll = document.getElementById('termScroll');
+      const elHistory = document.getElementById('termHistory');
+      const elHeaderStatus = document.getElementById('termHeaderStatus');
+      const elRepingBtn = document.getElementById('repingBtn');
+      const elThemeBtn = document.getElementById('themeBtn');
+      const elPromptForm = document.getElementById('promptForm');
+      const elPromptInput = document.getElementById('promptInput');
+      const elChips = Array.from(document.querySelectorAll('.chip'));
 
-    function safeHttpUrl(raw) {
-      try {
-        const u = new URL(raw);
-        if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
-      } catch {
-        // invalid URL
-      }
-      return '';
-    }
-
-    function deriveSiteFields(raw, idx) {
-      const url = safeHttpUrl(raw.url);
-      let trunk = raw.trunk || 'rudyorre.com';
-      let hostPrefix = raw.hostPrefix || '';
-      let hostSuffix = raw.hostSuffix || '';
-
-      if (url && (!hostPrefix && !hostSuffix)) {
-        const u = new URL(url);
-        const host = u.hostname.toLowerCase();
-        const path = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/+$/, '') : '';
-        if (host.endsWith('.rudbase.com')) {
-          trunk = 'rudbase.com';
-          hostPrefix = host.slice(0, -'.rudbase.com'.length);
-          hostSuffix = '.rudbase.com' + path;
-        } else if (path) {
-          trunk = raw.trunk || 'rudyorre.com';
-          hostPrefix = host;
-          hostSuffix = path;
-        } else {
-          const dot = host.indexOf('.');
-          hostPrefix = dot > 0 ? host.slice(0, dot) : host;
-          hostSuffix = dot > 0 ? host.slice(dot) : '';
-        }
-      }
-
-      const num = idx + 1;
-      return {
-        ...raw,
-        url,
-        slot: raw.slot || String(num).padStart(2, '0'),
-        key: raw.key !== undefined ? String(raw.key) : (num <= 9 ? String(num) : ''),
-        trunk,
-        hostPrefix,
-        hostSuffix,
-        desc: raw.desc || raw.name || '',
-        provider: raw.provider || 'dns',
-        repo: raw.repo ? safeHttpUrl(raw.repo) : '',
-        status: raw.fixedStatus ? raw.fixedStatus : 'probing',
-        ms: null
+      const GLYPHS = {
+        ok: '<svg class="status-glyph" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" fill="currentColor"/></svg>',
+        slow: '<svg class="status-glyph" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 1.8A3.2 3.2 0 0 0 5 8.2Z" fill="currentColor"/></svg>',
+        dev: '<svg class="status-glyph" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+        probe: '<svg class="status-glyph" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.4 2"/></svg>',
+        err: '<svg class="status-glyph" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
       };
-    }
 
-    async function loadManifest() {
-      try {
-        const resp = await fetch('./sites.json', { cache: 'no-store' });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const data = await resp.json();
-        if (data.operator && data.operator.url) {
-          const opUrl = safeHttpUrl(data.operator.url);
-          if (opUrl) OPERATOR_SITE.url = opUrl;
+      function formatClock(date) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      function safeHttpUrl(raw) {
+        try {
+          const u = new URL(raw);
+          if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+        } catch {
+          // invalid URL
         }
-        const visible = (Array.isArray(data.sites) ? data.sites : [])
-          .filter((s) => s && !s.hidden && safeHttpUrl(s.url));
-        runtimeState = visible.map(deriveSiteFields);
-        manifestError = null;
-      } catch (err) {
-        manifestError = err instanceof Error ? err.message : String(err);
-        runtimeState = [];
+        return '';
       }
-      const maxKey = runtimeState.reduce((acc, s) => {
-        const n = Number(s.key);
-        return Number.isInteger(n) && n > acc ? n : acc;
-      }, 0);
-      const jumpEl = document.getElementById('jump-hint');
-      if (jumpEl) {
-        jumpEl.innerHTML = maxKey > 0 ? `[0&ndash;${maxKey}] jump` : '[0] jump';
+
+      function displayUrl(raw) {
+        return raw.replace(/^https?:\/\//, '').replace(/\/+$/, '');
       }
-    }
 
-    function formatTime(d) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-    }
+      function slugify(str) {
+        return String(str ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      }
 
-    async function probeUrl(url, timeoutMs = 5000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const t0 = performance.now();
-      try {
-        await fetch(url, {
-          mode: 'no-cors',
-          cache: 'no-store',
-          signal: controller.signal
+      function isNearBottom() {
+        return elScroll.scrollHeight - elScroll.scrollTop - elScroll.clientHeight < 48;
+      }
+
+      function scrollToBottom(force = false) {
+        if (!force && !isNearBottom()) return;
+        elScroll.scrollTop = elScroll.scrollHeight;
+      }
+
+      function revealBlock(block) {
+        if (elHistory.children.length <= 1) {
+          elScroll.scrollTop = 0;
+          return;
+        }
+        if (block.offsetHeight >= elScroll.clientHeight) {
+          elScroll.scrollTop = Math.max(0, block.offsetTop - 10);
+        } else {
+          elScroll.scrollTop = elScroll.scrollHeight;
+        }
+      }
+
+      function appendBlock(cmdText, bodyHtml) {
+        const block = document.createElement('section');
+        block.className = 'cmd-block';
+        block.innerHTML = `
+          <div class="cmd-echo">
+            <span class="p-user">rudy@rudbase</span>
+            <span class="p-path">~</span>
+            <span class="p-sym">%</span>
+            <span class="p-cmd">${escapeHtml(cmdText)}</span>
+          </div>
+          <div class="cmd-body">${bodyHtml}</div>
+        `;
+        elHistory.appendChild(block);
+
+        while (elHistory.children.length > MAX_SCROLLBACK_BLOCKS) {
+          elHistory.removeChild(elHistory.firstElementChild);
+        }
+
+        revealBlock(block);
+        return block.querySelector('.cmd-body');
+      }
+
+      function updateActiveChip(name) {
+        activeChip = name;
+        for (const chip of elChips) {
+          chip.classList.toggle('is-active', chip.dataset.cmd === activeChip);
+        }
+      }
+
+      function updateHeaderSummary() {
+        const liveSites = sites.filter((s) => s.fixedStatus !== 'standby');
+        const upSites = liveSites.filter((s) => s.status === 'ok' || s.status === 'slow');
+        const avg = upSites.length
+          ? Math.round(upSites.reduce((sum, s) => sum + (s.ms || 0), 0) / upSites.length)
+          : 0;
+
+        if (manifestError) {
+          elHeaderStatus.textContent = 'manifest error';
+        } else if (probing) {
+          elHeaderStatus.textContent = `probing ${liveSites.length} endpoints…`;
+        } else {
+          elHeaderStatus.innerHTML = `<strong>${upSites.length}/${sites.length} up</strong> · avg ${avg}ms`;
+        }
+
+        elRepingBtn.classList.toggle('is-probing', probing);
+      }
+
+      function statusMeta(site) {
+        if (site.fixedStatus === 'standby') {
+          return { glyph: GLYPHS.dev, label: 'dev', cls: 'status-dev', latCls: 'lat-dev', latText: site.fixedNote || 'in dev' };
+        }
+        if (site.status === 'probing') {
+          return { glyph: GLYPHS.probe, label: '...', cls: 'status-probe', latCls: 'lat-probe', latText: '...' };
+        }
+        if (site.status === 'err') {
+          return { glyph: GLYPHS.err, label: 'err', cls: 'status-err', latCls: 'lat-err', latText: 'offline' };
+        }
+        if (site.status === 'slow') {
+          return { glyph: GLYPHS.slow, label: 'slow', cls: 'status-slow', latCls: 'lat-slow', latText: `${site.ms}ms` };
+        }
+        return { glyph: GLYPHS.ok, label: 'ok', cls: 'status-ok', latCls: 'lat-ok', latText: `${site.ms}ms` };
+      }
+
+      function renderSiteListHtml(items, filterName, timestamp) {
+        if (!items.length) {
+          return '<div class="text-view">no matching endpoints.</div>';
+        }
+
+        const rowsHtml = items.map((site) => {
+          const st = statusMeta(site);
+          const isDev = site.fixedStatus === 'standby';
+          const authTag = site.private
+            ? '<span class="tag tag-auth" title="Protected behind Cloudflare Access">[auth]</span>'
+            : '';
+          const providerTag = `<span class="tag tag-provider">[${escapeHtml(site.provider)}]</span>`;
+          const srcPart = site.repo
+            ? `<a class="src-link" href="${escapeHtml(site.repo)}" target="_blank" rel="noopener noreferrer" title="Source repository for ${escapeHtml(site.name)}">src</a>`
+            : '<span class="src-empty" aria-hidden="true">—</span>';
+
+          const hostLabel = displayUrl(site.url);
+          const showName = site.name.toLowerCase() !== hostLabel.toLowerCase();
+
+          return `
+            <li class="site-row">
+              <span class="site-status ${st.cls}" title="${escapeHtml(st.label)}">
+                ${st.glyph}
+                <span class="status-label">${escapeHtml(st.label)}</span>
+              </span>
+              <div class="site-main">
+                ${showName ? `<a class="site-name" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.name)}</a>` : ''}
+                <a class="site-url ${isDev ? 'is-dev' : ''}" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(hostLabel)}</a>
+              </div>
+              <div class="site-meta">
+                ${authTag}${providerTag}${srcPart}<span class="latency ${st.latCls}">${escapeHtml(st.latText)}</span>
+              </div>
+              <div class="site-desc">${escapeHtml(site.desc)}</div>
+            </li>
+          `;
+        }).join('');
+
+        const reachableCount = items.filter((s) => s.status === 'ok' || s.status === 'slow').length;
+        const devCount = items.filter((s) => s.fixedStatus === 'standby').length;
+        const offlineCount = items.filter((s) => s.status === 'err').length;
+        const filterLabel = filterName && filterName !== 'all' ? ` · filter: --${filterName}` : '';
+        const parts = [];
+        if (reachableCount > 0) parts.push(`${reachableCount} reachable`);
+        if (offlineCount > 0) parts.push(`${offlineCount} offline`);
+        if (devCount > 0) parts.push(`${devCount} in dev`);
+        const breakdown = parts.length ? ` (${parts.join(', ')})` : '';
+
+        return `
+          <ul class="site-list">${rowsHtml}</ul>
+          <div class="term-summary">
+            <span>probed <b>${items.length}</b> endpoint${items.length === 1 ? '' : 's'}${breakdown}${escapeHtml(filterLabel)}</span>
+            <span>fetch(no-cors) · ${escapeHtml(timestamp)}</span>
+          </div>
+        `;
+      }
+
+      function getFilteredSites(filterName) {
+        switch (filterName) {
+          case 'live':
+            return sites.filter((s) => s.fixedStatus !== 'standby');
+          case 'dev':
+            return sites.filter((s) => s.fixedStatus === 'standby');
+          case 'rudbase':
+            return sites.filter((s) => displayUrl(s.url).includes('rudbase.com'));
+          default:
+            return sites;
+        }
+      }
+
+      async function loadManifest() {
+        try {
+          const resp = await fetch('./sites.json', { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+
+          const visible = (Array.isArray(data.sites) ? data.sites : [])
+            .filter((s) => s && !s.hidden && safeHttpUrl(s.url));
+
+          sites = visible.map((raw) => {
+            const url = safeHttpUrl(raw.url);
+            return {
+              id: slugify(raw.name || displayUrl(url)),
+              name: raw.name || displayUrl(url),
+              url,
+              desc: raw.desc || '',
+              repo: raw.repo ? safeHttpUrl(raw.repo) : '',
+              provider: raw.provider || 'dns',
+              private: Boolean(raw.private),
+              fixedStatus: raw.fixedStatus || '',
+              fixedNote: raw.fixedNote || '',
+              status: raw.fixedStatus === 'standby' ? 'dev' : 'probing',
+              ms: null
+            };
+          });
+          manifestError = null;
+        } catch (err) {
+          manifestError = err instanceof Error ? err.message : String(err);
+          sites = [];
+        }
+      }
+
+      async function probeUrl(url, timeoutMs = 5000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const t0 = performance.now();
+        try {
+          await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+          clearTimeout(timer);
+          const ms = Math.max(5, Math.round(performance.now() - t0));
+          return {
+            status: ms > SLOW_THRESHOLD_MS ? 'slow' : 'ok',
+            ms
+          };
+        } catch {
+          clearTimeout(timer);
+          return { status: 'err', ms: null };
+        }
+      }
+
+      async function runPing(cmdLabel = 'rudbase ping --all') {
+        if (probing) return;
+        if (manifestError) {
+          appendBlock(cmdLabel, `<div class="cmd-notice is-error">failed to load sites.json (${escapeHtml(manifestError)})</div>`);
+          return;
+        }
+
+        probing = true;
+        updateActiveChip('ping');
+
+        // Snapshot rows for this ping block so prior scrollback blocks stay immutable
+        const blockRows = sites.map((s) => ({
+          ...s,
+          status: s.fixedStatus === 'standby' ? 'dev' : 'probing',
+          ms: null
+        }));
+        for (const s of sites) {
+          if (s.fixedStatus !== 'standby') {
+            s.status = 'probing';
+            s.ms = null;
+          }
+        }
+
+        updateHeaderSummary();
+        const bodyEl = appendBlock(cmdLabel, renderSiteListHtml(blockRows, 'all', 'probing…'));
+
+        const siteTasks = blockRows.map(async (row, idx) => {
+          if (row.fixedStatus === 'standby') return;
+          await new Promise((r) => setTimeout(r, idx * 45));
+          const res = await probeUrl(row.url);
+          row.status = res.status;
+          row.ms = res.ms;
+          sites[idx].status = res.status;
+          sites[idx].ms = res.ms;
+          bodyEl.innerHTML = renderSiteListHtml(blockRows, 'all', 'probing…');
+          updateHeaderSummary();
+          scrollToBottom(false);
         });
-        clearTimeout(timer);
-        const elapsed = Math.max(5, Math.round(performance.now() - t0));
-        return {
-          status: elapsed > 700 ? 'warming' : 'online',
-          ms: elapsed
-        };
-      } catch {
-        clearTimeout(timer);
-        return { status: 'standby', ms: null };
+
+        await Promise.all(siteTasks);
+        probing = false;
+        lastProbeTime = formatClock(new Date());
+        bodyEl.innerHTML = renderSiteListHtml(blockRows, 'all', lastProbeTime);
+        updateHeaderSummary();
+        scrollToBottom(false);
       }
-    }
 
-    async function runAllProbes() {
-      if (isProbingAll) return;
-      isProbingAll = true;
+      function findSite(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return null;
+        return (
+          sites.find((s) => s.name.toLowerCase() === q || s.id === q) ||
+          sites.find((s) => s.name.toLowerCase().includes(q) || displayUrl(s.url).toLowerCase().includes(q))
+        );
+      }
 
-      OPERATOR_SITE.status = 'probing';
-      runtimeState.forEach((item) => {
-        if (!item.fixedStatus) {
-          item.status = 'probing';
-          item.ms = null;
+      function clearTerminal() {
+        elHistory.innerHTML = '';
+        updateActiveChip('');
+        appendBlock('clear', '<div class="text-view">scrollback cleared — run <b>ping</b> or <b>ls --all</b> to list endpoints.</div>');
+      }
+
+      function appendEmptyPrompt() {
+        const block = document.createElement('section');
+        block.className = 'cmd-block is-empty';
+        block.innerHTML = `
+          <div class="cmd-echo">
+            <span class="p-user">rudy@rudbase</span>
+            <span class="p-path">~</span>
+            <span class="p-sym">%</span>
+          </div>
+        `;
+        elHistory.appendChild(block);
+
+        while (elHistory.children.length > MAX_SCROLLBACK_BLOCKS) {
+          elHistory.removeChild(elHistory.firstElementChild);
+        }
+
+        elScroll.scrollTop = elScroll.scrollHeight;
+      }
+
+      function executeCommand(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) {
+          appendEmptyPrompt();
+          return;
+        }
+
+        if (cmdHistory[cmdHistory.length - 1] !== trimmed) {
+          cmdHistory.push(trimmed);
+        }
+        historyIndex = cmdHistory.length;
+
+        const parts = trimmed.split(/\s+/);
+        let cmd = parts[0].toLowerCase();
+        let args = parts.slice(1);
+
+        if (cmd === 'rudbase' && args.length > 0) {
+          cmd = args[0].toLowerCase();
+          args = args.slice(1);
+        }
+
+        if (cmd === 'ping' || cmd === 'status') {
+          runPing(trimmed === 'ping' ? 'rudbase ping --all' : trimmed);
+          return;
+        }
+
+        if (cmd === 'ls' || cmd === 'list') {
+          const flag = (args[0] || '--all').toLowerCase();
+          let filter = 'all';
+          let chipName = 'ls --all';
+          if (flag === '--live' || flag === '-l' || flag === 'live') {
+            filter = 'live';
+            chipName = 'ls --live';
+          } else if (flag === '--dev' || flag === '--standby' || flag === 'dev') {
+            filter = 'dev';
+            chipName = 'ls --dev';
+          } else if (flag === '--rudbase' || flag === 'rudbase') {
+            filter = 'rudbase';
+            chipName = 'ls --rudbase';
+          }
+          updateActiveChip(chipName);
+          const snapshot = getFilteredSites(filter).map((s) => ({ ...s }));
+          appendBlock(trimmed, renderSiteListHtml(snapshot, filter, lastProbeTime));
+          return;
+        }
+
+        if (cmd === 'open' || cmd === 'go') {
+          const targetQuery = args.join(' ');
+          const match = findSite(targetQuery);
+          updateActiveChip('');
+          if (!match) {
+            appendBlock(trimmed, `<div class="cmd-notice is-error">open: no endpoint matching "${escapeHtml(targetQuery)}" — try: open protopeek</div>`);
+            return;
+          }
+          appendBlock(trimmed, `<div class="cmd-notice">opening ${escapeHtml(match.name)} → <a href="${escapeHtml(match.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayUrl(match.url))}</a></div>`);
+          window.open(match.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        if (cmd === 'help' || cmd === '?') {
+          updateActiveChip('help');
+          appendBlock(trimmed, `
+            <div class="help-grid">
+              <span class="help-cmd">ping</span><span class="help-desc">re-probe all live endpoints &amp; append updated latencies</span>
+              <span class="help-cmd">ls [--all]</span><span class="help-desc">list all endpoints (live + in dev)</span>
+              <span class="help-cmd">ls --live</span><span class="help-desc">show active deployed endpoints only</span>
+              <span class="help-cmd">ls --dev</span><span class="help-desc">show endpoints currently in development</span>
+              <span class="help-cmd">ls --rudbase</span><span class="help-desc">show *.rudbase.com hosted services only</span>
+              <span class="help-cmd">open &lt;name&gt;</span><span class="help-desc">open a site in a new tab (e.g. open protopeek)</span>
+              <span class="help-cmd">whoami</span><span class="help-desc">operator &amp; hosting details</span>
+              <span class="help-cmd">clear</span><span class="help-desc">clear scrollback history (or press Ctrl+L)</span>
+            </div>
+          `);
+          return;
+        }
+
+        if (cmd === 'whoami' || cmd === 'about') {
+          updateActiveChip('');
+          const home = sites.find((s) => displayUrl(s.url) === 'rudyorre.com');
+          const homeMs = home && home.ms !== null ? ` (${home.ms}ms)` : '';
+          appendBlock(trimmed, `
+            <div class="text-view">
+              operator: <b>Rudy Orre</b> · <a href="https://rudyorre.com" target="_blank" rel="noopener noreferrer">rudyorre.com</a>${escapeHtml(homeMs)}<br />
+              hosts: vercel, devbox (cloudflare tunnel + access), github pages<br />
+              source: <a href="https://github.com/rudyorre/rudbase" target="_blank" rel="noopener noreferrer">github.com/rudyorre/rudbase</a>
+            </div>
+          `);
+          return;
+        }
+
+        if (cmd === 'clear' || cmd === 'cls') {
+          clearTerminal();
+          return;
+        }
+
+        updateActiveChip('');
+        appendBlock(trimmed, `<div class="cmd-notice is-error">zsh: command not found: ${escapeHtml(parts[0])} — type "help" for available commands</div>`);
+      }
+
+      function toggleTheme() {
+        const root = document.documentElement;
+        const isDark = root.classList.contains('theme-dark') ||
+          (!root.classList.contains('theme-light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.remove('theme-dark', 'theme-light');
+        root.classList.add(isDark ? 'theme-light' : 'theme-dark');
+      }
+
+      elPromptForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = elPromptInput.value;
+        elPromptInput.value = '';
+        executeCommand(val);
+      });
+
+      elPromptInput.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          clearTerminal();
+          return;
+        }
+        if (e.key === 'Escape') {
+          elPromptInput.blur();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          if (!cmdHistory.length) return;
+          e.preventDefault();
+          historyIndex = Math.max(0, historyIndex - 1);
+          elPromptInput.value = cmdHistory[historyIndex] || '';
+        } else if (e.key === 'ArrowDown') {
+          if (!cmdHistory.length) return;
+          e.preventDefault();
+          historyIndex = Math.min(cmdHistory.length, historyIndex + 1);
+          elPromptInput.value = cmdHistory[historyIndex] || '';
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          const val = elPromptInput.value.trim().toLowerCase();
+          if (!val) return;
+          if (val.startsWith('open ')) {
+            const m = findSite(val.slice(5));
+            if (m) elPromptInput.value = `open ${m.id || m.name.toLowerCase()}`;
+            return;
+          }
+          const cmds = ['ping', 'ls --all', 'ls --live', 'ls --dev', 'ls --rudbase', 'open ', 'help', 'whoami', 'clear'];
+          const hit = cmds.find((c) => c.startsWith(val));
+          if (hit) elPromptInput.value = hit;
         }
       });
-      render();
 
-      const opPromise = probeUrl(OPERATOR_SITE.url).then((res) => {
-        OPERATOR_SITE.status = res.status;
-        OPERATOR_SITE.ms = res.ms;
+      elRepingBtn.addEventListener('click', () => runPing('rudbase ping --all'));
+      elThemeBtn.addEventListener('click', toggleTheme);
+
+      for (const chip of elChips) {
+        chip.addEventListener('click', () => executeCommand(chip.dataset.cmd));
+      }
+
+      // Click empty space inside scrollback to focus prompt on desktop without breaking text selection
+      elScroll.addEventListener('click', (e) => {
+        if (e.target.closest('a, button, input')) return;
+        const sel = window.getSelection();
+        if (sel && sel.toString().length > 0) return;
+        if (window.innerWidth > 520) {
+          elPromptInput.focus({ preventScroll: true });
+        }
       });
 
-      const sitePromises = runtimeState.map(async (item, idx) => {
-        if (item.fixedStatus) return;
-        await new Promise((r) => setTimeout(r, idx * 55));
-        const res = await probeUrl(item.url);
-        item.status = res.status;
-        item.ms = res.ms;
-        render();
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          clearTerminal();
+          return;
+        }
+        const active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k === 'r') {
+          e.preventDefault();
+          runPing('rudbase ping --all');
+        } else if (k === 't') {
+          e.preventDefault();
+          toggleTheme();
+        } else if (k === '/' && window.innerWidth > 520) {
+          e.preventDefault();
+          elPromptInput.focus();
+        }
       });
 
-      await Promise.all([opPromise, ...sitePromises]);
-      isProbingAll = false;
-      document.getElementById('probe-timestamp').textContent = `checked ${formatTime(new Date())}`;
-      render();
-    }
-
-    function ledSpan(status) {
-      if (status === 'probing') {
-        return `<span class="led led-probing" title="Probing endpoint..."></span>`;
-      }
-      if (status === 'online') {
-        return `<span class="led led-online" title="Reachable (HTTP/TLS handshake OK)"></span>`;
-      }
-      if (status === 'warming') {
-        return `<span class="led led-warming" title="Elevated latency / cold start"></span>`;
-      }
-      return `<span class="led led-standby" title="Standby / Unreachable"></span>`;
-    }
-
-    function renderSlotRow(item) {
-      const isStandby = item.status === 'standby';
-      const latencyText = item.status === 'probing'
-        ? '...'
-        : item.ms !== null
-          ? `${item.ms}ms`
-          : (item.fixedNote || 'offline');
-
-      const latencyClass = item.status === 'warming'
-        ? 'latency-readout is-warming'
-        : 'latency-readout';
-
-      const srcMarkup = item.repo
-        ? `<a href="${escapeHtml(item.repo)}" target="_blank" rel="noopener noreferrer" class="src-link" title="View source on GitHub">src</a>`
-        : `<span class="src-disabled">src</span>`;
-
-      const authMarkup = item.private
-        ? `<span class="provider-badge auth-badge" title="Protected by Cloudflare Access">auth</span>`
-        : '';
-
-      const keyMarkup = item.key
-        ? `<span class="slot-key">[${escapeHtml(item.key)}]</span>`
-        : `<span class="slot-key">&nbsp;&nbsp;&nbsp;</span>`;
-
-      return `
-        <div class="slot-row ${isStandby ? 'is-standby' : ''}">
-          <a id="slot-link-${escapeHtml(item.slot)}"
-             href="${escapeHtml(item.url)}"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="slot-main">
-            <span class="slot-num">${escapeHtml(item.slot)}</span>
-            ${ledSpan(item.status)}
-            <div class="slot-info">
-              <div class="slot-title-line">
-                <span class="slot-host">
-                  <span class="slot-host-prefix">${escapeHtml(item.hostPrefix)}</span><span class="slot-host-suffix">${escapeHtml(item.hostSuffix)}</span>
-                </span>
-                <span class="slot-desc-inline">&mdash; ${escapeHtml(item.desc)}</span>
-              </div>
-              <p class="slot-desc-mobile">${escapeHtml(item.desc)}</p>
-            </div>
-          </a>
-
-          <div class="slot-meta">
-            ${authMarkup}
-            <span class="provider-badge">${escapeHtml(item.provider)}</span>
-            ${srcMarkup}
-            <span class="${latencyClass}">${escapeHtml(latencyText)}</span>
-            ${keyMarkup}
-          </div>
-        </div>
-      `;
-    }
-
-    function render() {
-      const opLed = document.getElementById('op-led');
-      const opMs = document.getElementById('op-ms');
-      if (OPERATOR_SITE.status === 'probing') {
-        opLed.className = 'led led-probing';
-        opMs.textContent = '...';
-      } else if (OPERATOR_SITE.status === 'online' || OPERATOR_SITE.status === 'warming') {
-        opLed.className = OPERATOR_SITE.status === 'warming' ? 'led led-warming' : 'led led-online';
-        opMs.textContent = OPERATOR_SITE.ms !== null ? `${OPERATOR_SITE.ms}ms` : 'ok';
-      } else {
-        opLed.className = 'led led-standby';
-        opMs.textContent = 'offline';
-      }
-
-      const onlineCount = runtimeState.filter((i) => i.status === 'online').length;
-      const warmingCount = runtimeState.filter((i) => i.status === 'warming').length;
-      const standbyCount = runtimeState.filter((i) => i.status === 'standby').length;
-      document.getElementById('count-online').textContent = `${onlineCount} online`;
-      document.getElementById('count-warming').textContent = `${warmingCount} slow`;
-      document.getElementById('count-standby').textContent = `${standbyCount} standby`;
-
-      const pingDot = document.getElementById('ping-dot');
-      const pingLabel = document.getElementById('ping-label');
-      pingDot.className = isProbingAll
-        ? 'led led-small led-probing'
-        : 'led led-small led-online';
-      pingLabel.textContent = isProbingAll ? 'Probing...' : 'Ping [R]';
-
-      document.querySelectorAll('.seg-btn').forEach((btn) => {
-        const active = btn.getAttribute('data-group') === groupMode;
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-
-      const rack = document.getElementById('switchboard-rack');
-
-      if (manifestError) {
-        rack.innerHTML = `
-          <div class="rack-box">
-            <div class="slot-row is-standby">
-              <div class="slot-main">
-                <span class="slot-num">!!</span>
-                <span class="led led-standby"></span>
-                <span class="slot-host"><span class="slot-host-suffix">failed to load sites.json (${escapeHtml(manifestError)})</span></span>
-              </div>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      if (groupMode === 'unified') {
-        const nextSlot = String(runtimeState.length + 1).padStart(2, '0');
-        const unassigned = `
-          <div class="slot-row is-unassigned">
-            <div class="slot-main">
-              <span class="slot-num">${nextSlot}</span>
-              <span class="led led-unassigned"></span>
-              <span class="slot-host"><span class="slot-host-suffix">unassigned slot</span></span>
-            </div>
-            <div class="slot-meta">
-              <span class="latency-readout">&mdash;</span>
-            </div>
-          </div>
-        `;
-        rack.innerHTML = `
-          <div class="rack-box">
-            ${runtimeState.map(renderSlotRow).join('')}
-            ${unassigned}
-          </div>
-        `;
-      } else {
-        const rudbaseItems = runtimeState.filter((i) => i.trunk === 'rudbase.com');
-        const otherItems = runtimeState.filter((i) => i.trunk !== 'rudbase.com');
-
-        rack.innerHTML = `
-          <div class="trunk-group">
-            <div class="trunk-header">
-              <span>TRUNK A // *.rudbase.com</span>
-              <span>${rudbaseItems.length} slots</span>
-            </div>
-            <div class="rack-box">
-              ${rudbaseItems.map(renderSlotRow).join('')}
-            </div>
-          </div>
-          <div class="trunk-group">
-            <div class="trunk-header">
-              <span>TRUNK B // rudyorre.com &amp; deployments</span>
-              <span>${otherItems.length} slots</span>
-            </div>
-            <div class="rack-box">
-              ${otherItems.map(renderSlotRow).join('')}
-            </div>
-          </div>
-        `;
-      }
-    }
-
-    // Theme toggle (cycles system -> dark -> light)
-    function toggleTheme() {
-      const root = document.documentElement;
-      const isDark = root.classList.contains('theme-dark') ||
-        (!root.classList.contains('theme-light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-      root.classList.remove('theme-dark', 'theme-light');
-      root.classList.add(isDark ? 'theme-light' : 'theme-dark');
-    }
-
-    document.getElementById('btn-reping').addEventListener('click', runAllProbes);
-    document.getElementById('btn-theme').addEventListener('click', toggleTheme);
-
-    document.querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        groupMode = btn.getAttribute('data-group');
-        render();
-      });
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === 'r') {
-        e.preventDefault();
-        runAllProbes();
-        return;
-      }
-      if (k === 't') {
-        e.preventDefault();
-        toggleTheme();
-        return;
-      }
-      if (k === '0') {
-        window.open(OPERATOR_SITE.url, '_blank', 'noopener,noreferrer');
-        return;
-      }
-      const match = runtimeState.find((i) => i.key === k);
-      if (match) {
-        window.open(match.url, '_blank', 'noopener,noreferrer');
-      }
-    });
-
-    (async () => {
-      await loadManifest();
-      render();
-      runAllProbes();
+      (async () => {
+        await loadManifest();
+        await runPing('rudbase ping --all');
+      })();
     })();
   </script>
 </body>

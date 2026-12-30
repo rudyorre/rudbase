@@ -1,9 +1,12 @@
 {
-  "operator": {
-    "url": "https://rudyorre.com",
-    "domain": "rudyorre.com"
-  },
   "sites": [
+    {
+      "name": "Rudy Orre",
+      "url": "https://rudyorre.com",
+      "desc": "Personal website and portfolio",
+      "repo": "https://github.com/rudyorre/rudyorre.com",
+      "provider": "gh-pages"
+    },
     {
       "name": "ProtoPeek",
       "url": "https://protopeek.rudbase.com",
@@ -24,43 +27,6 @@
       "desc": "Neural network library & docs built with a Keras-style API",
       "repo": "https://github.com/rudyorre/TensorFaux",
       "provider": "gh-pages"
-    },
-    {
-      "name": "SourceDrive",
-      "url": "https://sourcedrive.vercel.app",
-      "desc": "Cloud workspace and source file management interface",
-      "repo": "https://github.com/rudyorre/SourceDrive-v2",
-      "provider": "vercel"
-    },
-    {
-      "name": "TwoStepGPS",
-      "url": "https://twostepgps.vercel.app",
-      "desc": "Real-time telemetry dashboard for live GPS device tracking",
-      "repo": "https://github.com/rudyorre/TwoStepGPS",
-      "provider": "vercel"
-    },
-    {
-      "name": "Portfolio Archive",
-      "url": "https://rudyorre.github.io/portfolio-archive/",
-      "desc": "Earlier iteration of personal site and archived coursework",
-      "repo": "https://github.com/rudyorre/portfolio-archive",
-      "provider": "gh-pages"
-    },
-    {
-      "name": "Data Visualizer",
-      "url": "https://viz.rudbase.com",
-      "desc": "Interactive canvas for complex datasets and analytics",
-      "fixedStatus": "standby",
-      "fixedNote": "in dev",
-      "provider": "vercel"
-    },
-    {
-      "name": "API Playground",
-      "url": "https://play.rudbase.com",
-      "desc": "Stateless HTTP request sandbox & response diffing",
-      "fixedStatus": "standby",
-      "fixedNote": "in dev",
-      "provider": "vercel"
     }
   ]
 }
