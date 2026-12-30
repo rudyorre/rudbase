@@ -19,19 +19,6 @@
         <p class="brand-sub">Tools, deployments, and experiments by Rudy Orre</p>
       </div>
       <div class="header-actions">
-        <a
-          id="operatorLink"
-          class="pill-btn"
-          href="https://rudyorre.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Operator homepage — rudyorre.com"
-        >
-          <span class="live-dot is-probing" id="operatorDot"></span>
-          <span id="operatorDomain">rudyorre.com</span>
-          <span class="op-ms" id="operatorMs">…</span>
-          <span class="op-arrow" aria-hidden="true">↗</span>
-        </a>
         <button type="button" class="pill-btn is-muted" id="repingBtn" title="Re-probe all endpoints [R]">
           <svg class="reping-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.62" />
@@ -83,9 +70,7 @@
         <div class="quick-chips" role="toolbar" aria-label="Quick terminal commands">
           <span class="chips-label">quick:</span>
           <button type="button" class="chip is-active" data-cmd="ping">ping</button>
-          <button type="button" class="chip" data-cmd="ls --live">ls --live</button>
-          <button type="button" class="chip" data-cmd="ls --dev">ls --dev</button>
-          <button type="button" class="chip chip-desktop-only" data-cmd="ls --rudbase">ls --rudbase</button>
+          <button type="button" class="chip" data-cmd="ls --rudbase">ls --rudbase</button>
           <button type="button" class="chip chip-desktop-only" data-cmd="ls --all">ls --all</button>
           <button type="button" class="chip chip-desktop-only" data-cmd="help">help</button>
           <button type="button" class="chip" data-cmd="clear">clear</button>
@@ -115,14 +100,6 @@
       const SLOW_THRESHOLD_MS = 700;
       const MAX_SCROLLBACK_BLOCKS = 40;
 
-      const operator = {
-        name: 'rudyorre.com',
-        domain: 'rudyorre.com',
-        url: 'https://rudyorre.com',
-        status: 'probing',
-        ms: null
-      };
-
       let sites = [];
       let manifestError = null;
       let probing = false;
@@ -134,10 +111,6 @@
       const elScroll = document.getElementById('termScroll');
       const elHistory = document.getElementById('termHistory');
       const elHeaderStatus = document.getElementById('termHeaderStatus');
-      const elOperatorLink = document.getElementById('operatorLink');
-      const elOperatorDomain = document.getElementById('operatorDomain');
-      const elOperatorMs = document.getElementById('operatorMs');
-      const elOperatorDot = document.getElementById('operatorDot');
       const elRepingBtn = document.getElementById('repingBtn');
       const elThemeBtn = document.getElementById('themeBtn');
       const elPromptForm = document.getElementById('promptForm');
@@ -249,20 +222,6 @@
           elHeaderStatus.innerHTML = `<strong>${upSites.length}/${sites.length} up</strong> · avg ${avg}ms`;
         }
 
-        elOperatorDot.className = 'live-dot';
-        if (operator.status === 'probing') {
-          elOperatorDot.classList.add('is-probing');
-          elOperatorMs.textContent = '…';
-        } else if (operator.status === 'slow') {
-          elOperatorDot.classList.add('is-warming');
-          elOperatorMs.textContent = operator.ms !== null ? `${operator.ms}ms` : 'slow';
-        } else if (operator.status === 'ok') {
-          elOperatorMs.textContent = operator.ms !== null ? `${operator.ms}ms` : 'ok';
-        } else {
-          elOperatorDot.classList.add('is-err');
-          elOperatorMs.textContent = 'offline';
-        }
-
         elRepingBtn.classList.toggle('is-probing', probing);
       }
 
@@ -298,6 +257,9 @@
             ? `<a class="src-link" href="${escapeHtml(site.repo)}" target="_blank" rel="noopener noreferrer" title="Source repository for ${escapeHtml(site.name)}">src</a>`
             : '<span class="src-empty" aria-hidden="true">—</span>';
 
+          const hostLabel = displayUrl(site.url);
+          const showName = site.name.toLowerCase() !== hostLabel.toLowerCase();
+
           return `
             <li class="site-row">
               <span class="site-status ${st.cls}" title="${escapeHtml(st.label)}">
@@ -305,8 +267,8 @@
                 <span class="status-label">${escapeHtml(st.label)}</span>
               </span>
               <div class="site-main">
-                <a class="site-name" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.name)}</a>
-                <a class="site-url ${isDev ? 'is-dev' : ''}" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayUrl(site.url))}</a>
+                ${showName ? `<a class="site-name" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.name)}</a>` : ''}
+                <a class="site-url ${isDev ? 'is-dev' : ''}" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(hostLabel)}</a>
               </div>
               <div class="site-meta">
                 ${authTag}${providerTag}${srcPart}<span class="latency ${st.latCls}">${escapeHtml(st.latText)}</span>
@@ -353,16 +315,6 @@
           const resp = await fetch('./sites.json', { cache: 'no-store' });
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
-
-          if (data.operator && data.operator.url) {
-            const opUrl = safeHttpUrl(data.operator.url);
-            if (opUrl) {
-              operator.url = opUrl;
-              operator.domain = data.operator.domain || displayUrl(opUrl);
-              elOperatorLink.href = opUrl;
-              elOperatorDomain.textContent = operator.domain;
-            }
-          }
 
           const visible = (Array.isArray(data.sites) ? data.sites : [])
             .filter((s) => s && !s.hidden && safeHttpUrl(s.url));
@@ -418,9 +370,6 @@
         probing = true;
         updateActiveChip('ping');
 
-        operator.status = 'probing';
-        operator.ms = null;
-
         // Snapshot rows for this ping block so prior scrollback blocks stay immutable
         const blockRows = sites.map((s) => ({
           ...s,
@@ -437,12 +386,6 @@
         updateHeaderSummary();
         const bodyEl = appendBlock(cmdLabel, renderSiteListHtml(blockRows, 'all', 'probing…'));
 
-        const opTask = probeUrl(operator.url).then((res) => {
-          operator.status = res.status;
-          operator.ms = res.ms;
-          updateHeaderSummary();
-        });
-
         const siteTasks = blockRows.map(async (row, idx) => {
           if (row.fixedStatus === 'standby') return;
           await new Promise((r) => setTimeout(r, idx * 45));
@@ -456,7 +399,7 @@
           scrollToBottom(false);
         });
 
-        await Promise.all([opTask, ...siteTasks]);
+        await Promise.all(siteTasks);
         probing = false;
         lastProbeTime = formatClock(new Date());
         bodyEl.innerHTML = renderSiteListHtml(blockRows, 'all', lastProbeTime);
@@ -467,9 +410,6 @@
       function findSite(query) {
         const q = query.trim().toLowerCase();
         if (!q) return null;
-        if (q === 'rudyorre' || q === 'rudyorre.com' || q === 'operator') {
-          return operator;
-        }
         return (
           sites.find((s) => s.name.toLowerCase() === q || s.id === q) ||
           sites.find((s) => s.name.toLowerCase().includes(q) || displayUrl(s.url).toLowerCase().includes(q))
@@ -482,9 +422,31 @@
         appendBlock('clear', '<div class="text-view">scrollback cleared — run <b>ping</b> or <b>ls --all</b> to list endpoints.</div>');
       }
 
+      function appendEmptyPrompt() {
+        const block = document.createElement('section');
+        block.className = 'cmd-block is-empty';
+        block.innerHTML = `
+          <div class="cmd-echo">
+            <span class="p-user">rudy@rudbase</span>
+            <span class="p-path">~</span>
+            <span class="p-sym">%</span>
+          </div>
+        `;
+        elHistory.appendChild(block);
+
+        while (elHistory.children.length > MAX_SCROLLBACK_BLOCKS) {
+          elHistory.removeChild(elHistory.firstElementChild);
+        }
+
+        elScroll.scrollTop = elScroll.scrollHeight;
+      }
+
       function executeCommand(raw) {
         const trimmed = raw.trim();
-        if (!trimmed) return;
+        if (!trimmed) {
+          appendEmptyPrompt();
+          return;
+        }
 
         if (cmdHistory[cmdHistory.length - 1] !== trimmed) {
           cmdHistory.push(trimmed);
@@ -557,10 +519,11 @@
 
         if (cmd === 'whoami' || cmd === 'about') {
           updateActiveChip('');
-          const opMs = operator.ms !== null ? ` (${operator.ms}ms)` : '';
+          const home = sites.find((s) => displayUrl(s.url) === 'rudyorre.com');
+          const homeMs = home && home.ms !== null ? ` (${home.ms}ms)` : '';
           appendBlock(trimmed, `
             <div class="text-view">
-              operator: <b>Rudy Orre</b> · <a href="${escapeHtml(operator.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(operator.domain)}</a>${escapeHtml(opMs)}<br />
+              operator: <b>Rudy Orre</b> · <a href="https://rudyorre.com" target="_blank" rel="noopener noreferrer">rudyorre.com</a>${escapeHtml(homeMs)}<br />
               hosts: vercel, devbox (cloudflare tunnel + access), github pages<br />
               source: <a href="https://github.com/rudyorre/rudbase" target="_blank" rel="noopener noreferrer">github.com/rudyorre/rudbase</a>
             </div>

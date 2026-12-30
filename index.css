@@ -198,38 +198,6 @@ a {
   color: var(--fg);
 }
 
-.live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
-  flex-shrink: 0;
-}
-
-.live-dot.is-warming {
-  background: var(--warn);
-}
-
-.live-dot.is-err {
-  background: var(--err);
-}
-
-.live-dot.is-probing {
-  background: var(--muted);
-  animation: dotPulse 700ms ease-in-out infinite;
-}
-
-.op-ms {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-
-.op-arrow {
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .reping-icon {
   width: 12px;
   height: 12px;
@@ -344,6 +312,26 @@ a {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed rgba(255, 255, 255, 0.07);
+}
+
+.cmd-block.is-empty {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.cmd-block.is-empty + .cmd-block.is-empty {
+  margin-top: 2px;
+}
+
+.cmd-block.is-empty .cmd-echo {
+  margin-bottom: 0;
+}
+
+.cmd-block.is-empty + .cmd-block:not(.is-empty) {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: none;
 }
 
 .cmd-echo {
