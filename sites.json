@@ -20,13 +20,6 @@
       "desc": "Minimal self-hosted Obsidian vault server & web editor",
       "provider": "devbox",
       "private": true
-    },
-    {
-      "name": "TensorFaux",
-      "url": "https://rudyorre.github.io/TensorFaux/",
-      "desc": "Neural network library & docs built with a Keras-style API",
-      "repo": "https://github.com/rudyorre/TensorFaux",
-      "provider": "gh-pages"
     }
   ]
 }
