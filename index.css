@@ -451,6 +451,10 @@ button:focus-visible {
   font-size: 0.68rem;
 }
 
+.auth-badge {
+  border-style: dashed;
+}
+
 .src-link {
   color: var(--muted);
   transition: color 0.12s ease;

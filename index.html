@@ -90,7 +90,7 @@
         <span id="probe-timestamp">checking...</span>
       </div>
       <div class="footer-links">
-        <span>[0&ndash;7] jump</span>
+        <span id="jump-hint">[0] jump</span>
         <a id="footer-github" href="https://github.com/rudyorre/rudbase" target="_blank" rel="noopener noreferrer">
           github/rudyorre &#8599;
         </a>
@@ -100,9 +100,9 @@
 
   <script>
     /**
-     * Static site directory for rudbase.com.
-     * Reachability is probed directly from the visitor's browser on startup
-     * via `fetch(url, { mode: 'no-cors' })`.
+     * Manifest-driven site directory for rudbase.com.
+     * Loads ./sites.json at startup and probes reachability directly from the
+     * visitor's browser via `fetch(url, { mode: 'no-cors' })`.
      */
     const OPERATOR_SITE = {
       url: 'https://rudyorre.com',
@@ -110,103 +110,99 @@
       ms: null
     };
 
-    const SITES = [
-      {
-        slot: '01',
-        key: '1',
-        trunk: 'rudbase.com',
-        hostPrefix: 'protopeek',
-        hostSuffix: '.rudbase.com',
-        name: 'ProtoPeek',
-        desc: 'Decode, inspect, and visualize protocol buffer wire messages',
-        url: 'https://protopeek.rudbase.com',
-        repo: 'https://github.com/rudyorre/protopeek',
-        provider: 'vercel'
-      },
-      {
-        slot: '02',
-        key: '2',
-        trunk: 'rudyorre.com',
-        hostPrefix: 'rudyorre.github.io',
-        hostSuffix: '/TensorFaux',
-        name: 'TensorFaux',
-        desc: 'Neural network library & docs built with a Keras-style API',
-        url: 'https://rudyorre.github.io/TensorFaux/',
-        repo: 'https://github.com/rudyorre/TensorFaux',
-        provider: 'gh-pages'
-      },
-      {
-        slot: '03',
-        key: '3',
-        trunk: 'rudyorre.com',
-        hostPrefix: 'sourcedrive',
-        hostSuffix: '.vercel.app',
-        name: 'SourceDrive',
-        desc: 'Cloud workspace and source file management interface',
-        url: 'https://sourcedrive.vercel.app',
-        repo: 'https://github.com/rudyorre/SourceDrive-v2',
-        provider: 'vercel'
-      },
-      {
-        slot: '04',
-        key: '4',
-        trunk: 'rudyorre.com',
-        hostPrefix: 'twostepgps',
-        hostSuffix: '.vercel.app',
-        name: 'TwoStepGPS',
-        desc: 'Real-time telemetry dashboard for live GPS device tracking',
-        url: 'https://twostepgps.vercel.app',
-        repo: 'https://github.com/rudyorre/TwoStepGPS',
-        provider: 'vercel'
-      },
-      {
-        slot: '05',
-        key: '5',
-        trunk: 'rudyorre.com',
-        hostPrefix: 'rudyorre.github.io',
-        hostSuffix: '/portfolio-archive',
-        name: 'Portfolio Archive',
-        desc: 'Earlier iteration of personal site and archived coursework',
-        url: 'https://rudyorre.github.io/portfolio-archive/',
-        repo: 'https://github.com/rudyorre/portfolio-archive',
-        provider: 'gh-pages'
-      },
-      {
-        slot: '06',
-        key: '6',
-        trunk: 'rudbase.com',
-        hostPrefix: 'viz',
-        hostSuffix: '.rudbase.com',
-        name: 'Data Visualizer',
-        desc: 'Interactive canvas for complex datasets and analytics',
-        url: 'https://viz.rudbase.com',
-        fixedStatus: 'standby',
-        fixedNote: 'in dev',
-        provider: 'vercel'
-      },
-      {
-        slot: '07',
-        key: '7',
-        trunk: 'rudbase.com',
-        hostPrefix: 'play',
-        hostSuffix: '.rudbase.com',
-        name: 'API Playground',
-        desc: 'Stateless HTTP request sandbox & response diffing',
-        url: 'https://play.rudbase.com',
-        fixedStatus: 'standby',
-        fixedNote: 'in dev',
-        provider: 'vercel'
-      }
-    ];
-
     let groupMode = 'unified';
     let isProbingAll = false;
+    let manifestError = null;
+    let runtimeState = [];
 
-    const runtimeState = SITES.map((site) => ({
-      ...site,
-      status: site.fixedStatus ? site.fixedStatus : 'probing',
-      ms: null
-    }));
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function safeHttpUrl(raw) {
+      try {
+        const u = new URL(raw);
+        if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+      } catch {
+        // invalid URL
+      }
+      return '';
+    }
+
+    function deriveSiteFields(raw, idx) {
+      const url = safeHttpUrl(raw.url);
+      let trunk = raw.trunk || 'rudyorre.com';
+      let hostPrefix = raw.hostPrefix || '';
+      let hostSuffix = raw.hostSuffix || '';
+
+      if (url && (!hostPrefix && !hostSuffix)) {
+        const u = new URL(url);
+        const host = u.hostname.toLowerCase();
+        const path = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/+$/, '') : '';
+        if (host.endsWith('.rudbase.com')) {
+          trunk = 'rudbase.com';
+          hostPrefix = host.slice(0, -'.rudbase.com'.length);
+          hostSuffix = '.rudbase.com' + path;
+        } else if (path) {
+          trunk = raw.trunk || 'rudyorre.com';
+          hostPrefix = host;
+          hostSuffix = path;
+        } else {
+          const dot = host.indexOf('.');
+          hostPrefix = dot > 0 ? host.slice(0, dot) : host;
+          hostSuffix = dot > 0 ? host.slice(dot) : '';
+        }
+      }
+
+      const num = idx + 1;
+      return {
+        ...raw,
+        url,
+        slot: raw.slot || String(num).padStart(2, '0'),
+        key: raw.key !== undefined ? String(raw.key) : (num <= 9 ? String(num) : ''),
+        trunk,
+        hostPrefix,
+        hostSuffix,
+        desc: raw.desc || raw.name || '',
+        provider: raw.provider || 'dns',
+        repo: raw.repo ? safeHttpUrl(raw.repo) : '',
+        status: raw.fixedStatus ? raw.fixedStatus : 'probing',
+        ms: null
+      };
+    }
+
+    async function loadManifest() {
+      try {
+        const resp = await fetch('./sites.json', { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (data.operator && data.operator.url) {
+          const opUrl = safeHttpUrl(data.operator.url);
+          if (opUrl) OPERATOR_SITE.url = opUrl;
+        }
+        const visible = (Array.isArray(data.sites) ? data.sites : [])
+          .filter((s) => s && !s.hidden && safeHttpUrl(s.url));
+        runtimeState = visible.map(deriveSiteFields);
+        manifestError = null;
+      } catch (err) {
+        manifestError = err instanceof Error ? err.message : String(err);
+        runtimeState = [];
+      }
+      const maxKey = runtimeState.reduce((acc, s) => {
+        const n = Number(s.key);
+        return Number.isInteger(n) && n > acc ? n : acc;
+      }, 0);
+      const jumpEl = document.getElementById('jump-hint');
+      if (jumpEl) {
+        jumpEl.innerHTML = maxKey > 0 ? `[0&ndash;${maxKey}] jump` : '[0] jump';
+      }
+    }
 
     function formatTime(d) {
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
@@ -293,34 +289,43 @@
         : 'latency-readout';
 
       const srcMarkup = item.repo
-        ? `<a href="${item.repo}" target="_blank" rel="noopener noreferrer" class="src-link" title="View source on GitHub">src</a>`
+        ? `<a href="${escapeHtml(item.repo)}" target="_blank" rel="noopener noreferrer" class="src-link" title="View source on GitHub">src</a>`
         : `<span class="src-disabled">src</span>`;
+
+      const authMarkup = item.private
+        ? `<span class="provider-badge auth-badge" title="Protected by Cloudflare Access">auth</span>`
+        : '';
+
+      const keyMarkup = item.key
+        ? `<span class="slot-key">[${escapeHtml(item.key)}]</span>`
+        : `<span class="slot-key">&nbsp;&nbsp;&nbsp;</span>`;
 
       return `
         <div class="slot-row ${isStandby ? 'is-standby' : ''}">
-          <a id="slot-link-${item.slot}"
-             href="${item.url}"
+          <a id="slot-link-${escapeHtml(item.slot)}"
+             href="${escapeHtml(item.url)}"
              target="_blank"
              rel="noopener noreferrer"
              class="slot-main">
-            <span class="slot-num">${item.slot}</span>
+            <span class="slot-num">${escapeHtml(item.slot)}</span>
             ${ledSpan(item.status)}
             <div class="slot-info">
               <div class="slot-title-line">
                 <span class="slot-host">
-                  <span class="slot-host-prefix">${item.hostPrefix}</span><span class="slot-host-suffix">${item.hostSuffix}</span>
+                  <span class="slot-host-prefix">${escapeHtml(item.hostPrefix)}</span><span class="slot-host-suffix">${escapeHtml(item.hostSuffix)}</span>
                 </span>
-                <span class="slot-desc-inline">&mdash; ${item.desc}</span>
+                <span class="slot-desc-inline">&mdash; ${escapeHtml(item.desc)}</span>
               </div>
-              <p class="slot-desc-mobile">${item.desc}</p>
+              <p class="slot-desc-mobile">${escapeHtml(item.desc)}</p>
             </div>
           </a>
 
           <div class="slot-meta">
-            <span class="provider-badge">${item.provider}</span>
+            ${authMarkup}
+            <span class="provider-badge">${escapeHtml(item.provider)}</span>
             ${srcMarkup}
-            <span class="${latencyClass}">${latencyText}</span>
-            <span class="slot-key">[${item.key}]</span>
+            <span class="${latencyClass}">${escapeHtml(latencyText)}</span>
+            ${keyMarkup}
           </div>
         </div>
       `;
@@ -361,11 +366,27 @@
 
       const rack = document.getElementById('switchboard-rack');
 
+      if (manifestError) {
+        rack.innerHTML = `
+          <div class="rack-box">
+            <div class="slot-row is-standby">
+              <div class="slot-main">
+                <span class="slot-num">!!</span>
+                <span class="led led-standby"></span>
+                <span class="slot-host"><span class="slot-host-suffix">failed to load sites.json (${escapeHtml(manifestError)})</span></span>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       if (groupMode === 'unified') {
+        const nextSlot = String(runtimeState.length + 1).padStart(2, '0');
         const unassigned = `
           <div class="slot-row is-unassigned">
             <div class="slot-main">
-              <span class="slot-num">08</span>
+              <span class="slot-num">${nextSlot}</span>
               <span class="led led-unassigned"></span>
               <span class="slot-host"><span class="slot-host-suffix">unassigned slot</span></span>
             </div>
@@ -450,7 +471,11 @@
       }
     });
 
-    runAllProbes();
+    (async () => {
+      await loadManifest();
+      render();
+      runAllProbes();
+    })();
   </script>
 </body>
 </html>
