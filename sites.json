@@ -15,9 +15,10 @@
       "provider": "vercel"
     },
     {
-      "name": "Offsidian",
+      "name": "Glowink",
       "url": "https://vault.rudbase.com",
       "desc": "Minimal self-hosted Obsidian vault server & web editor",
+      "repo": "https://github.com/rudyorre/glowink",
       "provider": "devbox",
       "private": true
     }
