@@ -20,6 +20,24 @@
       "desc": "Minimal self-hosted Obsidian vault server & web editor",
       "provider": "devbox",
       "private": true
+    },
+    {
+      "name": "Curbside",
+      "url": "https://curbside.rudbase.com",
+      "desc": "",
+      "provider": "devbox",
+      "private": true
+    },
+    {
+      "name": "PolyBlood",
+      "url": "https://polytopia.rudbase.com",
+      "desc": "Low-poly 3D Classic Polytopia PWA with persistent bleeding and battlefields",
+      "provider": "devbox",
+      "private": true
     }
-  ]
+  ],
+  "operator": {
+    "url": "https://rudyorre.com",
+    "domain": "rudyorre.com"
+  }
 }
