@@ -34,6 +34,14 @@
       "desc": "Low-poly isometric Classic Polytopia PWA with persistent bleeding and battlefields",
       "provider": "devbox",
       "private": true
+    },
+    {
+      "name": "Autofit",
+      "url": "https://fit.rudbase.com",
+      "desc": "Self-hosted strength, health, and daily habits tracker",
+      "provider": "devbox",
+      "private": true,
+      "repo": "https://github.com/rudyorre/autofit"
     }
   ],
   "operator": {
