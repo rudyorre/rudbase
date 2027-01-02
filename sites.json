@@ -30,8 +30,8 @@
     },
     {
       "name": "PolyBlood",
-      "url": "https://polytopia.rudbase.com",
-      "desc": "Low-poly 3D Classic Polytopia PWA with persistent bleeding and battlefields",
+      "url": "https://polyblood.rudbase.com",
+      "desc": "Low-poly isometric Classic Polytopia PWA with persistent bleeding and battlefields",
       "provider": "devbox",
       "private": true
     }
